@@ -36,6 +36,9 @@ func growthHistory() (diskgrowth.History, error) {
 	return diskgrowth.History{Dir: filepath.Join(filepath.Dir(config.DefaultPath(h)), "disk-growth")}, err
 }
 func (s *ShelfService) DiskGrowth(id string) (GrowthView, error) {
+	return s.DiskGrowthRange(id, "")
+}
+func (s *ShelfService) DiskGrowthRange(id, base string) (GrowthView, error) {
 	w := &s.growth
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -74,7 +77,7 @@ func (s *ShelfService) DiskGrowth(id string) (GrowthView, error) {
 			}
 		}
 	}
-	v.Current, v.Previous, e = h.Pair(records, id)
+	v.Current, v.Previous, e = h.Range(records, id, base)
 	if e != nil {
 		return v, e
 	}
@@ -85,6 +88,36 @@ func (s *ShelfService) DiskGrowth(id string) (GrowthView, error) {
 	v.Root = diskgrowth.Volume(home)
 	v.Free, _, e = diskgrowth.Capacity(v.Root)
 	return v, e
+}
+func growthRecords() (diskgrowth.History, []diskgrowth.Record, error) {
+	h, err := growthHistory()
+	if err != nil {
+		return h, nil, err
+	}
+	p, err := h.Preferences()
+	if err != nil {
+		return h, nil, err
+	}
+	r, err := h.Records(time.Now(), p.Days)
+	return h, r, err
+}
+func (s *ShelfService) DiskGrowthTimeline() ([]diskgrowth.Point, error) {
+	h, r, err := growthRecords()
+	if err != nil {
+		return nil, err
+	}
+	return h.Timeline(r, time.Local)
+}
+func (s *ShelfService) DiskGrowthFiles(end, base, category, path string) (diskgrowth.FileChanges, error) {
+	h, r, err := growthRecords()
+	if err != nil {
+		return diskgrowth.FileChanges{}, err
+	}
+	current, previous, err := h.Range(r, end, base)
+	if err != nil {
+		return diskgrowth.FileChanges{}, err
+	}
+	return h.Changes(previous, current, category, path)
 }
 func (s *ShelfService) SetDiskGrowth(p diskgrowth.Preferences) error {
 	w := &s.growth
@@ -262,7 +295,7 @@ func (s *ShelfService) collectGrowth(ctx context.Context, h diskgrowth.History, 
 			}
 		}
 	}
-	sample, e := diskgrowth.Scan(ctx, scope, entry.Started, entry.Trigger, entry.Planned)
+	sample, e := h.Capture(ctx, scope, entry.Started, entry.Trigger, entry.Planned)
 	entry.Sample = sample
 	return e
 }

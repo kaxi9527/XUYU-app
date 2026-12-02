@@ -28,6 +28,10 @@ Cross-volume organization is currently unsupported on Windows and Linux: the ori
 
 ## 更新 · Update
 
+从 0.9.9 升级后，在「更多工具 → 磁盘增长表 → 采样日记」里可直接对比旧记录的剩余空间和目录。两次 0.9.10 或更新版本的采样完成后，目录会出现「查看文件」。原定时时间和保留天数沿用本机设置，保留期同时适用于文件索引。
+
+After upgrading from 0.9.9, open More tools → Disk growth → Sample diary to compare free space and directories in existing records. After two samples taken with 0.9.10 or later, file details become available for that pair. The existing schedule and retention settings also apply to the new local file indexes.
+
 先退出序屿及其后台进程，再按下载页说明用新版本替换应用；保留用户配置和项目文件。更新后检查「设置 → 文件访问权限」与模型连接。不要在文件整理进行时替换应用。
 
 Quit XUYU and its background process before replacing the application with the new release. Keep your user configuration and project files. After updating, recheck file access and model connections in Settings. Do not replace the application while organization is in progress.
