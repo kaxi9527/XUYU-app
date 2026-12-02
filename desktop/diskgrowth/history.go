@@ -80,8 +80,9 @@ type Entry struct {
 }
 
 func (h History) Write(s Entry) error {
-	return h.write(s.Started.UTC().Format(stamp)+"_"+s.Trigger+".json", s)
+	return h.write(s.ID(), s)
 }
+func (s Sample) ID() string { return s.Started.UTC().Format(stamp) + "_" + s.Trigger + ".json" }
 func (h History) Read(r Record) (Entry, error) {
 	var s Entry
 	b, err := os.ReadFile(filepath.Join(h.Dir, r.ID))
@@ -111,6 +112,11 @@ func (h History) Records(now time.Time, days int) ([]Record, error) {
 			continue
 		}
 		if t.Before(cutoff) {
+			for _, suffix := range []string{".files.gz", ".files.gz.pending"} {
+				if err := os.Remove(filepath.Join(h.Dir, name+suffix)); err != nil && !os.IsNotExist(err) {
+					return nil, err
+				}
+			}
 			if err := os.Remove(filepath.Join(h.Dir, name)); err != nil && !os.IsNotExist(err) {
 				return nil, err
 			}

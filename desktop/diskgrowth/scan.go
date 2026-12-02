@@ -35,6 +35,7 @@ type Sample struct {
 	Buckets    []Bucket  `json:"buckets,omitempty"`
 	Issues     []Issue   `json:"issues,omitempty"`
 	IssueCount int       `json:"issueCount"`
+	FileIndex  bool      `json:"fileIndex,omitempty"`
 }
 type Scope struct {
 	Root, Home, HistoryDir string
@@ -45,10 +46,15 @@ type group struct{ Category, Path, Project, App string }
 type owner struct {
 	Group group
 	Bytes int64
+	Path  string
 }
 
 // Scan records directory totals. Symlinks and mounted volumes are not traversed.
 func Scan(ctx context.Context, scope Scope, started time.Time, trigger, planned string) (Sample, error) {
+	return scan(ctx, scope, started, trigger, planned, nil)
+}
+
+func scan(ctx context.Context, scope Scope, started time.Time, trigger, planned string, index *fileWriter) (Sample, error) {
 	root := scope.Root
 	sample := Sample{Started: started, Trigger: trigger, Planned: planned, Root: root}
 	info, err := os.Stat(root)
@@ -152,9 +158,19 @@ func Scan(ctx context.Context, scope Scope, started time.Time, trigger, planned 
 						continue
 					}
 					totals[previous.Group] -= previous.Bytes
+					if index != nil {
+						if err := index.add(previous.Group, previous.Path, -1); err != nil {
+							return err
+						}
+					}
 					sample.Files--
 				}
-				links[id] = owner{key, bytes}
+				links[id] = owner{key, bytes, child}
+			}
+			if index != nil {
+				if err := index.add(key, child, bytes); err != nil {
+					return err
+				}
 			}
 			totals[key] += bytes
 			sample.Files++

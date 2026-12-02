@@ -1,5 +1,12 @@
 # 更新说明 · Changelog
 
+## 0.9.10 预览版 · Preview
+
+- 采样日记列出每次采样结束时的剩余空间、相对昨天的整盘已用变化，以及增长最多的可读目录。可任选两次历史采样对比，包括同日手动采样。
+- 两次新版记录可展开目录查看具体文件的出现、占用增减或本次未见。历史记录保留原有目录明细。文件索引压缩保存在本机，随采样到期移除。
+- The sample diary shows free space at completion, day-over-day change in volume usage, and the largest attributable directory increases. Compare any two retained samples, including multiple runs on one day.
+- With two new samples, inspect files that appeared, grew, shrank or disappeared from a directory. Older samples keep their original directory detail. Compressed file indexes remain local and expire with their samples.
+
 ## 0.9.9 预览版 · Preview
 
 - 磁盘增长表支持每天定时采样、7–15 天历史、分类净变化、目录下钻及权限缺口说明。

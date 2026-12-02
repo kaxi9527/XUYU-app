@@ -82,3 +82,59 @@
   font-size: 13px;
   color: var(--sub);
 }
+.dg h2 {
+  margin: 22px 0 10px;
+  font-size: 19px;
+}
+.dg h3 {
+  margin: 12px 0 6px;
+  font-size: 15px;
+}
+.dg-history,
+#dg-leaders {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.dg-scroll {
+  overflow-x: auto;
+}
+.dg-scroll td:not(:first-child) {
+  white-space: nowrap;
+}
+.dg-history th:first-child,
+.dg-history td:first-child {
+  width: auto;
+}
+.dg-history td:last-child {
+  max-width: 30ch;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dg .dg-link {
+  display: block;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#dg-leaders ol {
+  margin: 4px 0;
+  padding-left: 22px;
+}
+#dg-leaders li {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+#dg-files {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.dg-dates {
+  margin: 10px 0;
+}

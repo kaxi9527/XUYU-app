@@ -1,6 +1,8 @@
 # XUYU (formerly WorkShelf)
 
-The projects homepage shows available disk space and the two most recent sample times. Open More tools → Disk growth to take a baseline or enable daily sampling at a local time (default 09:00). The default retention is 14 local calendar days, adjustable from 7 to 15. Compare consecutive samples, expand categories, search project names or paths, and filter for decreases. Measurements read filesystem metadata on the home volume and store summaries and access gaps locally.
+The projects homepage shows available disk space and the two most recent sample times. Open More tools → Disk growth to take a baseline or enable daily sampling at a local time (default 09:00). The default retention is 14 local calendar days, adjustable from 7 to 15. The diary records free space at each measurement, the change in used space since the previous local day's last successful sample, and the largest attributable directory increases. A missing day is marked explicitly.
+
+Use the two sample selectors to compare any retained pair. Expand a category, search by project name or path, or filter for decreases. With two new samples, select a directory’s file details to see paths, usage at both endpoints and changes, ranked up to 100 increases and 100 decreases. A move can appear as a path disappearing and another appearing. Measurements read filesystem metadata on the home volume. Summaries, access gaps and compressed file indexes stay local. System and inaccessible space can make the volume-wide change differ from the sum of visible directories.
 
 XUYU brings scattered project files together, organizes them using editable work-type templates, and keeps a record of changes. Desktop organization moves files and records operations that can be undone. The current interface is primarily in Chinese.
 
