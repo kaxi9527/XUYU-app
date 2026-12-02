@@ -630,9 +630,9 @@ async function renderProjects() {
     const diskLink=document.createElement('a');
     diskLink.className='dg-home';diskLink.href='#/disk-growth';diskLink.textContent='查看磁盘增长表';
     grid.before(diskLink);
-    void call<{free:number; previous:string; current:string}>('DiskGrowthHeadline').then(d=>{
+    void call<{root:string; free:number; previous:string; current:string}>('DiskGrowthHeadline').then(d=>{
         const times=[d.previous,d.current].filter(Boolean).map(instant);
-        diskLink.textContent='磁盘可用 '+diskBytes(d.free)+' · '+(times.length?times.join(' → '):'尚无采样')+' · 查看磁盘增长表';
+        diskLink.textContent='主目录所在卷 '+(d.root||'')+' · 可用 '+diskBytes(d.free)+' · '+(times.length?times.join(' → '):'尚无采样')+' · 查看磁盘增长表';
     }).catch(()=>{});
     try {
         let st = await call<RegStatus>("RegistryStatus");

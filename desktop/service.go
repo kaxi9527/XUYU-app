@@ -14,7 +14,7 @@ import (
 )
 
 // Version 是桌面版版本号（发包时用 -ldflags 覆盖）。
-var Version = "0.9.10-preview"
+var Version = "0.9.11-preview"
 
 // ShelfService 是前端调用的后端服务。只读的方法随便调；会改文件的方法都要前端先让人确认。
 type ShelfService struct {
@@ -126,6 +126,9 @@ func (s *ShelfService) Reveal(path string) error {
 	if !filepath.IsAbs(p) || !strings.HasPrefix(p, home+string(filepath.Separator)) {
 		return errors.New("只能显示主目录里的文件")
 	}
+	return revealFile(p)
+}
+func revealFile(p string) error {
 	if _, err := os.Stat(p); err != nil {
 		return err
 	}

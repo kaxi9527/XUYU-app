@@ -138,3 +138,16 @@
 .dg-dates {
   margin: 10px 0;
 }
+.dg-rankings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+.dg-source {
+  display: block;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+#dg-moves details {
+  overflow-wrap: anywhere;
+}
