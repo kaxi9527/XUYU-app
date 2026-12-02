@@ -51,6 +51,8 @@ type PreviewItem struct {
 
 // ResultItem 是执行结果里的一行。
 type ResultItem struct {
+	OccurredAt  string `json:"occurredAt,omitempty"`
+	Size        *int64 `json:"size,omitempty"`
 	Source      string `json:"source"`
 	Target      string `json:"target"`
 	Action      string `json:"action"` // 搬走 / 复制 / 跳过 / 失败
@@ -59,6 +61,15 @@ type ResultItem struct {
 	Undoable    bool   `json:"undoable,omitempty"` // 同盘搬走可撤销
 	Error       string `json:"error,omitempty"`
 	KeptSource  bool   `json:"keptSource,omitempty"` // 跨盘复制后原件仍在
+}
+
+func (r *ResultItem) markMoved() {
+	r.Action = "搬走"
+	r.OccurredAt = time.Now().Format(time.RFC3339Nano)
+	if info, err := os.Lstat(r.Target); err == nil && info.Mode().IsRegular() {
+		n := info.Size()
+		r.Size = &n
+	}
 }
 
 // Summary 是一次预览或执行的汇总。
@@ -379,7 +390,7 @@ func doOne(cfg config.Config, p PreviewItem, now time.Time) (ResultItem, *undoEn
 		return ri, nil, fmt.Errorf("搬迁失败：%w", err)
 	}
 	ri.Target = dst
-	ri.Action = "搬走"
+	ri.markMoved()
 	ri.Undoable = true
 	u := &undoEntry{Mode: "move", From: p.Source, To: dst, CrossDevice: p.CrossDevice}
 	return ri, u, nil

@@ -103,6 +103,7 @@ func writeNewNumbered(path string, data []byte) (string, error) {
 
 // UndoResult 是撤销结果。
 type UndoResult struct {
+	moves         []ResultItem
 	LogID         string   `json:"logId"`
 	Restored      int      `json:"restored"`    // 同盘搬回去的条数
 	Quarantined   int      `json:"quarantined"` // 跨盘副本挪进整理撤销的条数
@@ -111,6 +112,32 @@ type UndoResult struct {
 	Failed        int      `json:"failed"`
 	Notes         []string `json:"notes,omitempty"`
 	RestoredPaths []string `json:"restoredPaths"`
+}
+
+func (r *UndoResult) recordRestored(e undoEntry) {
+	r.Restored++
+	r.RestoredPaths = append(r.RestoredPaths, e.From)
+	item := ResultItem{Source: e.To, Target: e.From}
+	item.markMoved()
+	r.moves = append(r.moves, item)
+}
+func (r *UndoResult) writeMoveReceipt(cfg config.Config, id string) {
+	if len(r.moves) == 0 {
+		return
+	}
+	now := time.Now()
+	sum := Summary{Root: cfg.Root, LogID: id, Items: r.moves, Moved: len(r.moves)}
+	data, err := json.Marshal(sum)
+	if err == nil {
+		err = os.MkdirAll(logsDir(cfg), 0755)
+	}
+	if err == nil {
+		_, err = writeNewNumbered(filepath.Join(logsDir(cfg), "撤销-"+now.Format("20060102-150405")+".json"), data)
+	}
+	if err != nil {
+		r.Notes = append(r.Notes, "恢复已执行，磁盘日记回执写入失败："+err.Error())
+	}
+	r.moves = nil
 }
 
 // Undo 按撤销清单恢复：
@@ -128,7 +155,11 @@ func Undo(cfg config.Config, undoPath string) (*UndoResult, error) {
 		return nil, fmt.Errorf("撤销清单读不了：%w", err)
 	}
 	if u.Version == 2 {
-		return undoExact(cfg, undoPath, u)
+		result, err := undoExact(cfg, undoPath, u)
+		if result != nil {
+			result.writeMoveReceipt(cfg, u.ID)
+		}
+		return result, err
 	}
 	res := &UndoResult{LogID: u.ID, RestoredPaths: []string{}}
 	qroot := filepath.Join(undoDir(cfg), u.ID)
@@ -156,8 +187,7 @@ func Undo(cfg config.Config, undoPath string) (*UndoResult, error) {
 				res.Notes = append(res.Notes, "搬回去失败："+err.Error())
 				continue
 			}
-			res.Restored++
-			res.RestoredPaths = append(res.RestoredPaths, e.From)
+			res.recordRestored(e)
 		case "copy":
 			// 不删目标；挪进整理撤销目录
 			if _, err := os.Stat(e.To); err != nil {
@@ -197,5 +227,6 @@ func Undo(cfg config.Config, undoPath string) (*UndoResult, error) {
 			res.Skipped++
 		}
 	}
+	res.writeMoveReceipt(cfg, u.ID)
 	return res, nil
 }

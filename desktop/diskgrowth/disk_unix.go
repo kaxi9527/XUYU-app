@@ -11,7 +11,9 @@ import (
 
 func Volume(home string) string {
 	if runtime.GOOS == "darwin" {
-		if _, err := os.Stat("/System/Volumes/Data"); err == nil {
+		data, err := os.Stat("/System/Volumes/Data")
+		info, e := os.Stat(home)
+		if err == nil && e == nil && deviceID(data) == deviceID(info) {
 			return "/System/Volumes/Data"
 		}
 	}

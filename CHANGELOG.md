@@ -1,5 +1,12 @@
 # 更新说明 · Changelog
 
+## 0.9.11 预览版 · Preview
+
+- 磁盘日记并列展示增长和减少最多的目录，标出整盘净变化中尚未归因的部分。筛选按各目录计算，可查看连续多日增长。
+- 区间内已完成的整理和撤销可以回到原始回执。有关联证据时显示项目和 Agent 会话。已登记的外置项目目录可单独启用，断开会留痕。设置新增历史实际占用和最早到期日。
+- Disk comparisons rank growing and shrinking directories independently, show unexplained volume changes and identify consecutive daily growth. Recorded moves and reversals link to their local receipts, with project and session attribution where known.
+- Opt registered external project directories into separate sampling histories. Disconnections are reported. Retention settings show allocated history space and the earliest expiry date.
+
 ## 0.9.10 预览版 · Preview
 
 - 采样日记列出每次采样结束时的剩余空间、相对昨天的整盘已用变化，以及增长最多的可读目录。可任选两次历史采样对比，包括同日手动采样。

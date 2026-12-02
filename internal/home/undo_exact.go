@@ -137,8 +137,7 @@ func undoExact(cfg config.Config, path string, u undoLog) (*UndoResult, error) {
 		if e.Mode == "copy" {
 			res.Quarantined++
 		} else {
-			res.Restored++
-			res.RestoredPaths = append(res.RestoredPaths, e.From)
+			res.recordRestored(e)
 		}
 	}
 	return res, nil

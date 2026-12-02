@@ -25,10 +25,14 @@ type GrowthView struct {
 	Prefs             diskgrowth.Preferences `json:"prefs"`
 	Records           []diskgrowth.Record    `json:"records"`
 	Current, Previous *diskgrowth.Entry
-	Free              uint64 `json:"free"`
-	Root              string `json:"root"`
-	Running           bool   `json:"running"`
-	Error             string `json:"error,omitempty"`
+	Free              uint64               `json:"free"`
+	Root              string               `json:"root"`
+	Running           bool                 `json:"running"`
+	Error             string               `json:"error,omitempty"`
+	Sources           []diskgrowth.Source  `json:"sources"`
+	SourceStatus      string               `json:"sourceStatus,omitempty"`
+	Storage           diskgrowth.Footprint `json:"storage"`
+	Balance           *diskgrowth.Balance  `json:"balance,omitempty"`
 }
 
 func growthHistory() (diskgrowth.History, error) {
@@ -39,15 +43,27 @@ func (s *ShelfService) DiskGrowth(id string) (GrowthView, error) {
 	return s.DiskGrowthRange(id, "")
 }
 func (s *ShelfService) DiskGrowthRange(id, base string) (GrowthView, error) {
+	return s.DiskGrowthSource("", id, base)
+}
+func (s *ShelfService) DiskGrowthSource(source, id, base string) (GrowthView, error) {
 	w := &s.growth
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	var v GrowthView
-	h, e := growthHistory()
+	main, e := growthHistory()
 	if e != nil {
 		return v, e
 	}
-	v.Prefs, e = h.Preferences()
+	v.Prefs, e = main.Preferences()
+	if e != nil {
+		return v, e
+	}
+	h, selected, sources, e := growthSource(main, source)
+	if e != nil {
+		return v, e
+	}
+	v.Sources = sources
+	v.Storage, e = main.Footprint(time.Now(), v.Prefs.Days)
 	if e != nil {
 		return v, e
 	}
@@ -64,7 +80,7 @@ func (s *ShelfService) DiskGrowthRange(id, base string) (GrowthView, error) {
 			return v, e
 		}
 		if first.Error == interrupted {
-			unlock, err := h.TryLock()
+			unlock, err := main.TryLock()
 			if err != nil {
 				return v, err
 			}
@@ -81,6 +97,18 @@ func (s *ShelfService) DiskGrowthRange(id, base string) (GrowthView, error) {
 	if e != nil {
 		return v, e
 	}
+	if v.Previous != nil && v.Current != nil {
+		b := diskgrowth.CompareSpace(v.Previous, v.Current)
+		v.Balance = &b
+	}
+	if selected != nil {
+		v.Root = selected.Path
+		v.SourceStatus = selected.Status
+		if selected.Status == "已连接" {
+			v.Free, _, e = diskgrowth.Capacity(selected.Path)
+		}
+		return v, e
+	}
 	home, e := os.UserHomeDir()
 	if e != nil {
 		return v, e
@@ -89,7 +117,7 @@ func (s *ShelfService) DiskGrowthRange(id, base string) (GrowthView, error) {
 	v.Free, _, e = diskgrowth.Capacity(v.Root)
 	return v, e
 }
-func growthRecords() (diskgrowth.History, []diskgrowth.Record, error) {
+func growthRecords(source string) (diskgrowth.History, []diskgrowth.Record, error) {
 	h, err := growthHistory()
 	if err != nil {
 		return h, nil, err
@@ -98,18 +126,30 @@ func growthRecords() (diskgrowth.History, []diskgrowth.Record, error) {
 	if err != nil {
 		return h, nil, err
 	}
+	if source != "" {
+		h, _, _, err = growthSource(h, source)
+		if err != nil {
+			return h, nil, err
+		}
+	}
 	r, err := h.Records(time.Now(), p.Days)
 	return h, r, err
 }
 func (s *ShelfService) DiskGrowthTimeline() ([]diskgrowth.Point, error) {
-	h, r, err := growthRecords()
+	return s.DiskGrowthSourceTimeline("")
+}
+func (s *ShelfService) DiskGrowthSourceTimeline(source string) ([]diskgrowth.Point, error) {
+	h, r, err := growthRecords(source)
 	if err != nil {
 		return nil, err
 	}
 	return h.Timeline(r, time.Local)
 }
 func (s *ShelfService) DiskGrowthFiles(end, base, category, path string) (diskgrowth.FileChanges, error) {
-	h, r, err := growthRecords()
+	return s.DiskGrowthSourceFiles("", end, base, category, path)
+}
+func (s *ShelfService) DiskGrowthSourceFiles(source, end, base, category, path string) (diskgrowth.FileChanges, error) {
+	h, r, err := growthRecords(source)
 	if err != nil {
 		return diskgrowth.FileChanges{}, err
 	}
@@ -141,12 +181,13 @@ func (s *ShelfService) SetDiskGrowth(p diskgrowth.Preferences) error {
 		}
 		return e
 	}
-	_, e = h.Records(time.Now(), p.Days)
+	_, e = h.Footprint(time.Now(), p.Days)
 	return e
 }
 func (s *ShelfService) SampleDiskGrowth() error { return s.beginGrowth(true, time.Now()) }
 
 type GrowthHeadline struct {
+	Root     string `json:"root"`
 	Free     uint64 `json:"free"`
 	Previous string `json:"previous"`
 	Current  string `json:"current"`
@@ -154,7 +195,7 @@ type GrowthHeadline struct {
 
 func (s *ShelfService) DiskGrowthHeadline() (GrowthHeadline, error) {
 	v, e := s.DiskGrowth("")
-	h := GrowthHeadline{Free: v.Free}
+	h := GrowthHeadline{Free: v.Free, Root: v.Root}
 	if v.Current != nil && v.Current.Error == "" {
 		h.Current = v.Current.Finished.Format(time.RFC3339)
 	}
@@ -251,17 +292,18 @@ func (s *ShelfService) beginGrowth(manual bool, now time.Time) error {
 		defer w.wg.Done()
 		defer unlock()
 		jobErr := s.collectGrowth(w.ctx, h, &entry)
-		w.mu.Lock()
-		defer w.mu.Unlock()
-		w.busy = false
 		if jobErr != nil {
 			entry.Error = jobErr.Error()
-			w.lastError = entry.Error
 			entry.Finished = time.Now()
 		} else {
 			entry.Error = ""
 		}
-		if err := h.Write(entry); err != nil {
+		mainErr := h.Write(entry)
+		extErr := s.collectExternalGrowth(w.ctx, h, trigger, planned, p.Days)
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		w.busy = false
+		if err := errors.Join(jobErr, mainErr, extErr); err != nil {
 			w.lastError = err.Error()
 		}
 	}()
@@ -298,6 +340,29 @@ func (s *ShelfService) collectGrowth(ctx context.Context, h diskgrowth.History, 
 	sample, e := h.Capture(ctx, scope, entry.Started, entry.Trigger, entry.Planned)
 	entry.Sample = sample
 	return e
+}
+func (s *ShelfService) collectExternalGrowth(ctx context.Context, h diskgrowth.History, trigger, planned string, days int) error {
+	sources, err := growthSources(h)
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, src := range sources {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		ext := h.SourceHistory(src)
+		if _, err = ext.Records(time.Now(), days); err != nil {
+			failures = append(failures, err)
+			continue
+		}
+		if src.Enabled {
+			if err = ext.CaptureSource(ctx, src, trigger, planned); err != nil {
+				failures = append(failures, err)
+			}
+		}
+	}
+	return errors.Join(failures...)
 }
 func stringsWithin(path, root string) bool {
 	rel, e := filepath.Rel(root, path)

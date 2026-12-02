@@ -28,6 +28,10 @@ Cross-volume organization is currently unsupported on Windows and Linux: the ori
 
 ## 更新 · Update
 
+升级至 0.9.11 后可直接查看原有快照的增减榜、差额及连续增长。打开「更多工具 → 磁盘增长表 → 每日采样与保留时间」，可查看历史占用、到期日，并勾选已登记且已连接的外置项目目录。外置目录在下一次手动或定时采样建立自己的基线。
+
+After upgrading to 0.9.11, existing snapshots support both rankings, the unexplained balance and growth streaks. In More tools → Disk growth → Daily sampling and retention, check storage and expiry or enable a registered, connected external project directory. Its first manual or scheduled measurement establishes a separate baseline.
+
 从 0.9.9 升级后，在「更多工具 → 磁盘增长表 → 采样日记」里可直接对比旧记录的剩余空间和目录。两次 0.9.10 或更新版本的采样完成后，目录会出现「查看文件」。原定时时间和保留天数沿用本机设置，保留期同时适用于文件索引。
 
 After upgrading from 0.9.9, open More tools → Disk growth → Sample diary to compare free space and directories in existing records. After two samples taken with 0.9.10 or later, file details become available for that pair. The existing schedule and retention settings also apply to the new local file indexes.

@@ -272,7 +272,7 @@ func ApplyExactContextWithUndoReady(ctx context.Context, cfg config.Config, move
 			s.Skipped++
 			s.Duplicates++
 		} else {
-			ri.Action = "搬走"
+			ri.markMoved()
 			ri.Undoable = true
 			s.Moved++
 		}
